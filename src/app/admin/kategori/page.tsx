@@ -20,17 +20,21 @@ import {
   FileText,
 } from 'lucide-react';
 import {
-  supabase,
+  ApiError,
+  createCategory,
+  deleteCategory,
+  getAdminAspirations,
+  getAdminSession,
+  getCategories,
   statusLabels,
-  missingSupabaseMessage,
   type Aspiration,
   type Kategori,
-} from '@/lib/supabase';
+} from '@/lib/api';
 
 export default function AdminKategoriPage() {
   const router = useRouter();
 
-  // Category state backed by Supabase `public.kategori`
+  // Category state backed by MySQL `kategori` table
   const [categoriesList, setCategoriesList] = useState<Kategori[]>([]);
   const [newCatName, setNewCatName] = useState('');
   const [addingCat, setAddingCat] = useState(false);
@@ -48,47 +52,27 @@ export default function AdminKategoriPage() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  // Fetch categories and aspirations data from Supabase
+  // Fetch categories and aspirations data from PHP/MySQL API
   const fetchData = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
 
-    if (!supabase) {
-      setErrorMsg(missingSupabaseMessage);
-      setLoading(false);
-      return;
-    }
-
     try {
-      const { data: authData } = await supabase.auth.getSession();
-      if (!authData.session) {
+      const admin = await getAdminSession();
+      if (!admin) {
         router.push('/admin/login');
         return;
       }
 
-      const { data: adminProfile, error: profileError } = await supabase
-        .from('admin_profiles')
-        .select('id')
-        .eq('id', authData.session.user.id)
-        .maybeSingle();
+      const [katData, aspData] = await Promise.all([getCategories(), getAdminAspirations()]);
 
-      if (profileError || !adminProfile) {
-        await supabase.auth.signOut();
-        router.push('/admin/login');
-        return;
-      }
-
-      const [katRes, aspRes] = await Promise.all([
-        supabase.from('kategori').select('*').order('created_at', { ascending: true }),
-        supabase.from('aspirasi').select('*').order('created_at', { ascending: false }),
-      ]);
-
-      if (katRes.error) throw katRes.error;
-      if (aspRes.error) throw aspRes.error;
-
-      setCategoriesList(katRes.data || []);
-      setAspirations(aspRes.data || []);
+      setCategoriesList(katData);
+      setAspirations(aspData);
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Gagal memuat data kategori & laporan.';
       setErrorMsg(msg);
       showToast(msg, 'error');
@@ -134,7 +118,7 @@ export default function AdminKategoriPage() {
     };
   }, [aspirations]);
 
-  // Handle Add Category (Insert into Supabase `kategori`)
+  // Handle Add Category (Insert into MySQL `kategori`)
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newCatName.trim();
@@ -155,20 +139,18 @@ export default function AdminKategoriPage() {
       return;
     }
 
-    if (!supabase) {
-      showToast(missingSupabaseMessage, 'error');
-      return;
-    }
-
     setAddingCat(true);
     try {
-      const { error } = await supabase.from('kategori').insert([{ nama: trimmed }]);
-      if (error) throw error;
+      await createCategory(trimmed);
 
       setNewCatName('');
       showToast(`Kategori "${trimmed}" berhasil ditambahkan ke database.`, 'success');
       await fetchData();
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
       console.error('Insert category error:', err);
       const msg = err instanceof Error ? err.message : 'Gagal menyimpan kategori baru ke database.';
       showToast(msg, 'error');
@@ -177,21 +159,19 @@ export default function AdminKategoriPage() {
     }
   };
 
-  // Handle Remove Category from Supabase `kategori`
+  // Handle Remove Category from database
   const handleRemoveCategory = async (cat: Kategori) => {
-    if (!supabase) {
-      showToast(missingSupabaseMessage, 'error');
-      return;
-    }
-
     setDeletingId(cat.id);
     try {
-      const { error } = await supabase.from('kategori').delete().eq('id', cat.id);
-      if (error) throw error;
+      await deleteCategory(cat.id);
 
       showToast(`Kategori "${cat.nama}" berhasil dihapus.`, 'success');
       await fetchData();
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
       console.error('Delete category error:', err);
       const msg = err instanceof Error ? err.message : 'Gagal menghapus kategori dari database.';
       showToast(msg, 'error');
@@ -472,7 +452,7 @@ export default function AdminKategoriPage() {
               </div>
 
               <p className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-line">
-                💡 <strong>Sinkronisasi Database:</strong> Kategori yang ditambahkan di sini tersimpan langsung pada tabel <code className="font-mono text-ink">public.kategori</code> Supabase dan otomatis diperbarui di halaman beranda.
+                💡 <strong>Sinkronisasi Database:</strong> Kategori yang ditambahkan di sini tersimpan langsung pada tabel <code className="font-mono text-ink">kategori</code> database server dan otomatis diperbarui di halaman beranda.
               </p>
             </form>
           </section>

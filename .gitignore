@@ -18,6 +18,7 @@ node_modules/
 .env.production.local
 .env*.local
 !.env.example
+public/api/config.php
 
 # Debug & TypeScript incremental info
 npm-debug.log*

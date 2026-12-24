@@ -20,12 +20,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  supabasePublic,
+  getCategories,
+  getPublicAspirations,
+  submitAspiration,
   categories as defaultCategories,
-  missingSupabaseMessage,
   type Aspiration,
   type Kategori,
-} from '@/lib/supabase';
+} from '@/lib/api';
 
 const heroColumnVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -89,15 +90,9 @@ export default function FormAspirasiPage() {
   }, []);
 
   const fetchCategories = async () => {
-    if (!supabasePublic) return;
     try {
-      const { data, error } = await supabasePublic
-        .from('kategori')
-        .select('*')
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-      if (data && data.length > 0) {
+      const data = await getCategories();
+      if (data.length > 0) {
         const names = (data as Kategori[]).map((c) => c.nama).filter(Boolean);
         if (names.length > 0) {
           setCategoryOptions(names);
@@ -111,19 +106,9 @@ export default function FormAspirasiPage() {
 
   const fetchPublicAspirations = async () => {
     setPublicLoading(true);
-    if (!supabasePublic) {
-      setPublicLoading(false);
-      return;
-    }
     try {
-      const { data, error } = await supabasePublic
-        .from('aspirasi')
-        .select('id, kategori, judul, isi, status, tindak_lanjuti, created_at')
-        .eq('status', 'ditindaklanjuti')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setPublicAspirations(data || []);
+      const data = await getPublicAspirations();
+      setPublicAspirations(data);
     } catch (err) {
       console.error('Error fetching public aspirations:', err);
     } finally {
@@ -171,14 +156,9 @@ export default function FormAspirasiPage() {
     }
 
     if (!validate()) return;
-    if (!supabasePublic) {
-      setErrorMsg(missingSupabaseMessage);
-      return;
-    }
 
     setLoading(true);
     try {
-      // Use strictly unauthenticated public client to prevent 403 Forbidden
       const payload = {
         nama: nama.trim(),
         npm: npm.trim(),
@@ -187,12 +167,7 @@ export default function FormAspirasiPage() {
         isi: isi.trim(),
       };
 
-      const { error } = await supabasePublic.from('aspirasi').insert([payload]);
-
-      if (error) {
-        console.error('Supabase insert error:', error);
-        throw error;
-      }
+      await submitAspiration(payload);
 
       setSuccess(true);
       setNama('');

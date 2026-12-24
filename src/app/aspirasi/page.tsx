@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Search, Plus, CheckCircle2, RotateCcw, AlertCircle, Sparkles } from 'lucide-react';
 import {
-  supabasePublic,
+  getCategories,
+  getPublicAspirations,
   categories as defaultCategories,
-  missingSupabaseMessage,
   type Aspiration,
   type Kategori,
-} from '@/lib/supabase';
+} from '@/lib/api';
 
 const staggerContainerVariants = {
   hidden: { opacity: 0 },
@@ -39,15 +39,9 @@ export default function PublicAspirationsPage() {
   const [categoryFilter, setCategoryFilter] = useState('Semua');
 
   const fetchCategories = async () => {
-    if (!supabasePublic) return;
     try {
-      const { data: katData, error } = await supabasePublic
-        .from('kategori')
-        .select('*')
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-      if (katData && katData.length > 0) {
+      const katData = await getCategories();
+      if (katData.length > 0) {
         const names = (katData as Kategori[]).map((c) => c.nama).filter(Boolean);
         if (names.length > 0) setCategoryOptions(names);
       }
@@ -60,25 +54,10 @@ export default function PublicAspirationsPage() {
     setLoading(true);
     setErrorMsg(null);
 
-    if (!supabasePublic) {
-      setErrorMsg(missingSupabaseMessage);
-      setLoading(false);
-      return;
-    }
-
     try {
-      // EXPLICIT NON-PII SELECT per security contract
-      const { data: result, error } = await supabasePublic
-        .from('aspirasi')
-        .select('id, kategori, judul, isi, status, tindak_lanjuti, created_at')
-        .eq('status', 'ditindaklanjuti')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Public feed fetch error:', error);
-        throw error;
-      }
-      setData(result || []);
+      // EXPLICIT NON-PII endpoint per security contract
+      const result = await getPublicAspirations();
+      setData(result);
     } catch (err: unknown) {
       console.error('Public feed fetch error:', err);
       const msg =

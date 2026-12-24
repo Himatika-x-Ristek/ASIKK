@@ -24,14 +24,16 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import {
-  supabase,
+  ApiError,
+  getAdminAspirations,
+  getAdminSession,
+  updateAspiration,
   categories,
   statuses,
   statusLabels,
-  missingSupabaseMessage,
   type Aspiration,
   type Status,
-} from '@/lib/supabase';
+} from '@/lib/api';
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -61,40 +63,20 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setErrorMsg(null);
 
-    if (!supabase) {
-      setErrorMsg(missingSupabaseMessage);
-      setLoading(false);
-      return;
-    }
-
     try {
-      const { data: authData } = await supabase.auth.getSession();
-      const session = authData.session;
-      if (!session) {
+      const admin = await getAdminSession();
+      if (!admin) {
         router.push('/admin/login');
         return;
       }
 
-      const { data: adminProfile, error: profileError } = await supabase
-        .from('admin_profiles')
-        .select('id')
-        .eq('id', session.user.id)
-        .maybeSingle();
-
-      if (profileError || !adminProfile) {
-        await supabase.auth.signOut();
-        router.push('/admin/login');
-        return;
-      }
-
-      const { data: result, error } = await supabase
-        .from('aspirasi')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setData(result || []);
+      const result = await getAdminAspirations();
+      setData(result);
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Gagal memuat data aspirasi admin.';
       setErrorMsg(msg);
       showToast(msg);
@@ -158,25 +140,24 @@ export default function AdminDashboardPage() {
   };
 
   const handleUpdate = async (statusOverride?: Status) => {
-    if (!selectedItem || !supabase) return;
+    if (!selectedItem) return;
     setSaving(true);
     const targetStatus = statusOverride || drawerStatus;
 
     try {
-      const { error } = await supabase
-        .from('aspirasi')
-        .update({
-          status: targetStatus,
-          tindak_lanjuti: drawerNote.trim() || null,
-        })
-        .eq('id', selectedItem.id);
-
-      if (error) throw error;
+      await updateAspiration(selectedItem.id, {
+        status: targetStatus,
+        tindak_lanjuti: drawerNote.trim() || null,
+      });
 
       showToast(`Aspirasi berhasil diperbarui: status "${statusLabels[targetStatus]}"`);
       setSelectedItem(null);
       fetchAdminData();
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
       console.error('Update failed:', err);
       const msg = err instanceof Error ? err.message : 'Gagal memperbarui status aspirasi.';
       showToast(msg);

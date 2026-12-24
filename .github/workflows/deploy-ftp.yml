@@ -1,0 +1,101 @@
+name: Deploy ASIK to DomaiNesia (FTP)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-domainesia-ftp
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build Static Export & Upload via FTP
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required FTP secrets
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          missing=0
+          for var in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret: $var"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js static export
+        run: npm run build
+
+      - name: Generate out/api/config.php from DB secrets (if configured)
+        id: dbconfig
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASS: ${{ secrets.DB_PASS }}
+        run: |
+          if [ -n "$DB_NAME" ] && [ -n "$DB_USER" ]; then
+            node -e '
+              const fs = require("fs");
+              const esc = (v) => String(v).replace(/\\/g, "\\\\").replace(/\x27/g, "\\\x27");
+              const host = process.env.DB_HOST || "localhost";
+              const port = Number(process.env.DB_PORT || 3306);
+              const content = [
+                "<?php",
+                "return [",
+                `    \x27db_host\x27 => \x27${esc(host)}\x27,`,
+                `    \x27db_port\x27 => ${Number.isFinite(port) ? port : 3306},`,
+                `    \x27db_name\x27 => \x27${esc(process.env.DB_NAME)}\x27,`,
+                `    \x27db_user\x27 => \x27${esc(process.env.DB_USER)}\x27,`,
+                `    \x27db_pass\x27 => \x27${esc(process.env.DB_PASS || "")}\x27,`,
+                "    \x27cors_origin\x27 => \x27\x27,",
+                "];",
+                "",
+              ].join("\n");
+              fs.writeFileSync("out/api/config.php", content, { mode: 0o600 });
+            '
+            echo "exclude_config=" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::DB_NAME/DB_USER secrets tidak diset; api/config.php di server tidak akan ditimpa."
+            echo "exclude_config=api/config.php" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy out/ to DomaiNesia via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
+          local-dir: ./out/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .well-known/**
+            cgi-bin/**
+            api/config.example.php
+            ${{ steps.dbconfig.outputs.exclude_config }}

@@ -92,7 +92,8 @@ export function Navigation() {
         >
           <div className="flex flex-col md:flex-row md:items-center gap-1">
             {navs.map((n) => {
-              const active = pathname === n.href;
+              const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/$/, '');
+              const active = normalizedPath === n.href;
               return (
                 <Link
                   key={n.href}

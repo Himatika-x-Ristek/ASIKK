@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase, missingSupabaseMessage } from '@/lib/supabase';
+import { loginAdmin } from '@/lib/api';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('');
@@ -20,35 +20,10 @@ export default function AdminLoginPage() {
       return;
     }
 
-    if (!supabase) {
-      setErrorMsg(missingSupabaseMessage);
-      return;
-    }
-
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password: password.trim(),
-      });
-
-      if (error) throw error;
-
-      if (data.user) {
-        // Verify admin profile existence
-        const { data: profile, error: profError } = await supabase
-          .from('admin_profiles')
-          .select('id')
-          .eq('id', data.user.id)
-          .single();
-
-        if (profError || !profile) {
-          await supabase.auth.signOut();
-          throw new Error('Akun Anda tidak memiliki hak akses administrator.');
-        }
-
-        router.push('/admin/aspirasi');
-      }
+      await loginAdmin(email.trim(), password.trim());
+      router.push('/admin/aspirasi');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Login gagal. Periksa kembali email dan password.';
       setErrorMsg(msg);
