@@ -4,6 +4,11 @@ DirectoryIndex index.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Redirect domain lama asik.himatikauty.or.id ke asikk.himatikauty.or.id
+  RewriteCond %{HTTP_HOST} ^asik\.himatikauty\.or\.id$ [NC]
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://asikk.himatikauty.or.id%{REQUEST_URI} [L,R=301]
+
   # Force HTTPS (aman juga jika di belakang Cloudflare)
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !https

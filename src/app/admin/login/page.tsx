@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
           <Image src="/images/logo-kampus.png" alt="Lambang kampus" width={64} height={64} sizes="64px" className="h-14 w-14 object-contain sm:h-16 sm:w-16" />
           <Image src="/images/logo-himatika.png" alt="Logo HIMATIKA" width={81} height={64} sizes="81px" className="h-14 w-auto object-contain sm:h-16" />
         </div>
-        <h1 className="mb-1 text-center text-xl font-bold text-ink">Login Admin ASIK</h1>
+        <h1 className="mb-1 text-center text-xl font-bold text-ink">Login Admin ASIKK</h1>
         <p className="mb-6 text-center text-sm text-slate-700">Portal Resmi Pengelola Aspirasi Mahasiswa</p>
         {errorMsg && (
           <div role="alert" className="mb-4 p-3 border border-rust bg-red-50 text-rust rounded text-xs font-medium">

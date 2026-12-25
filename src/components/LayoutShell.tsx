@@ -55,7 +55,7 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
               />
             </a>
             <span className="text-slate-500">
-              ASIK &copy; 2026 Universitas Teknologi Yogyakarta &middot; Kerahasiaan Mahasiswa Terjamin.
+              ASIKK &copy; 2026 Universitas Teknologi Yogyakarta &middot; Kerahasiaan Mahasiswa Terjamin.
             </span>
           </div>
 

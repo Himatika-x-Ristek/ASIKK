@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { LayoutShell } from '@/components/LayoutShell';
 
 export const metadata: Metadata = {
-  title: 'ASIK - Platform Aspirasi Mahasiswa UTY',
+  title: 'ASIKK - Platform Aspirasi Mahasiswa UTY',
   description: 'Platform resmi penyampaian aspirasi, kritik, dan saran mahasiswa Universitas Teknologi Yogyakarta.',
 };
 

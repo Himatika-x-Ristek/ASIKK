@@ -216,7 +216,7 @@ export default function AdminDashboardPage() {
             <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">PORTAL ADMINISTRATOR</span>
             <h1 className="mt-1 text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-brand"></span>
-              <span>ASIK Admin</span>
+              <span>ASIKK Admin</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1">Sistem Moderasi Aspirasi Mahasiswa UTY</p>
           </div>

@@ -63,10 +63,10 @@ export function Navigation() {
           <Link
             href="/"
             className="border-l border-line pl-3 flex flex-col justify-center group"
-            aria-label="ASIK - Beranda"
+            aria-label="ASIKK - Beranda"
           >
             <span className="text-base sm:text-lg font-extrabold leading-tight tracking-tight text-campus group-hover:text-brand transition-colors">
-              ASIK
+              ASIKK
             </span>
             <span className="text-[11px] font-medium text-slate-500 leading-tight">
               Aspirasi Mahasiswa UTY

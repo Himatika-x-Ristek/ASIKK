@@ -226,7 +226,7 @@ export default function AdminKategoriPage() {
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Rekapitulasi Aspirasi');
 
       const dateStr = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(workbook, `rekapitulasi-aspirasi-asik-${dateStr}.xlsx`);
+      XLSX.writeFile(workbook, `rekapitulasi-aspirasi-asikk-${dateStr}.xlsx`);
 
       showToast('File Excel (.xlsx) berhasil diunduh dengan rapi.');
     } catch (err) {
@@ -251,7 +251,7 @@ export default function AdminKategoriPage() {
             <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">PORTAL ADMINISTRATOR</span>
             <h1 className="mt-1 text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-brand"></span>
-              <span>ASIK Admin</span>
+              <span>ASIKK Admin</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1">Sistem Moderasi Aspirasi Mahasiswa UTY</p>
           </div>
@@ -323,7 +323,7 @@ export default function AdminKategoriPage() {
         {/* PRINT ONLY HEADER */}
         <div className="hidden print:block mb-6 border-b-2 border-black pb-4 text-center">
           <h1 className="text-xl font-bold uppercase tracking-wider text-black">UNIVERSITAS TEKNOLOGI YOGYAKARTA</h1>
-          <h2 className="text-lg font-semibold text-black">ASIK — LAPORAN RESMI REKAPITULASI ASPIRASI MAHASISWA</h2>
+          <h2 className="text-lg font-semibold text-black">ASIKK — LAPORAN RESMI REKAPITULASI ASPIRASI MAHASISWA</h2>
           <p className="text-xs text-gray-700 mt-1">Dicetak pada: {new Date().toLocaleString('id-ID')}</p>
         </div>
 
